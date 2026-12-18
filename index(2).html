@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Whack-a-Hamster</title>
+<style>
+:root{--ink:#51251f;--cream:#fff8e9;--pink:#f5b5a8;--gold:#f3c878;--bg:#f8e9cf}
+*{box-sizing:border-box} body{margin:0;font-family:system-ui,Segoe UI,sans-serif;color:var(--ink);background:radial-gradient(circle at 20% 10%,#fff8e9 0 10%,transparent 35%),linear-gradient(135deg,#f7dfb7,#f3c9ad);min-height:100vh;display:grid;place-items:center;padding:18px}
+.app{width:min(980px,100%);background:#fffaf0;border:5px solid var(--ink);border-radius:28px;box-shadow:0 12px 0 #9d6250,0 24px 60px #70402b44;overflow:hidden}
+header{padding:18px 24px;background:#f6d69d;border-bottom:4px solid var(--ink);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(24px,4vw,38px);margin:0;letter-spacing:.5px}.subtitle{font-size:13px;font-weight:700;opacity:.75}
+.stats{display:flex;gap:10px}.stat{background:#fff8e9;border:3px solid var(--ink);border-radius:15px;padding:7px 14px;text-align:center;min-width:88px}.stat small{display:block;font-size:11px;font-weight:800;text-transform:uppercase}.stat b{font-size:24px}
+main{padding:22px;display:grid;grid-template-columns:1fr 220px;gap:18px}
+.field{background:linear-gradient(#c9e6d1,#a9d0ae);border:4px solid var(--ink);border-radius:24px;padding:20px;position:relative;min-height:440px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:22px;overflow:hidden}
+.field:before{content:"";position:absolute;inset:auto -10% -55px;height:120px;background:#83b78c;border-radius:50%;opacity:.55}
+.hole{position:relative;z-index:1;display:grid;place-items:end center;min-height:170px;cursor:pointer;user-select:none;outline:none}
+.hole .pit{position:absolute;bottom:8px;width:min(90%,170px);height:62px;background:radial-gradient(ellipse,#3f2825 0 50%,#805344 53% 67%,#d89b6d 70% 76%,#8d5842 78%);border:4px solid var(--ink);border-radius:50%;box-shadow:0 7px 0 #714533}
+.hamster{position:absolute;bottom:28px;width:132px;height:145px;transform:translateY(125px) scale(.8);opacity:0;transition:transform .19s ease-out,opacity .14s;pointer-events:none;filter:drop-shadow(0 4px 1px #70402b44)}
+.hole.up .hamster{transform:translateY(0) scale(1);opacity:1}
+.hamster svg{width:100%;height:100%;overflow:visible}
+.hole.hit .hamster{transform:translateY(-10px) scale(.78) rotate(-8deg);filter:drop-shadow(0 0 8px #fff)}
+.side{display:flex;flex-direction:column;gap:12px}.panel{background:#fff1d8;border:3px solid var(--ink);border-radius:18px;padding:14px}.panel h2{font-size:17px;margin:0 0 8px}.panel p{font-size:13px;line-height:1.45;margin:5px 0}.btn{border:3px solid var(--ink);border-radius:15px;background:#f2bd6d;color:var(--ink);font-weight:900;padding:12px 16px;font-size:15px;cursor:pointer;box-shadow:0 4px 0 var(--ink);transition:.08s}.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}.btn.secondary{background:#fff8e9}.legend{display:grid;grid-template-columns:1fr 1fr;gap:7px;font-size:12px;font-weight:800}.chip{display:flex;align-items:center;gap:6px}.dot{width:17px;height:17px;border-radius:50%;border:2px solid var(--ink)}
+footer{padding:12px 22px 18px;text-align:center;font-size:12px;opacity:.7}
+.overlay{position:absolute;inset:0;background:#47251fbd;display:grid;place-items:center;z-index:5;padding:20px}.modal{max-width:380px;width:100%;background:#fff8e9;border:4px solid var(--ink);border-radius:24px;padding:24px;text-align:center;box-shadow:0 8px 0 #9d6250}.modal h2{font-size:28px;margin:0 0 8px}.modal p{line-height:1.5}.hidden{display:none!important}.toast{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:4;background:#fff8e9;border:3px solid var(--ink);border-radius:14px;padding:8px 15px;font-weight:900;opacity:0;transition:.2s;pointer-events:none}.toast.show{opacity:1}
+@media(max-width:720px){main{grid-template-columns:1fr}.field{min-height:390px;padding:12px;gap:10px}.hole{min-height:155px}.hamster{width:108px;height:120px}.side{display:grid;grid-template-columns:1fr 1fr}.stats{width:100%}.stat{flex:1}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div><h1>🐹 Whack-a-Hamster</h1><div class="subtitle">Поймай всех пушистиков за 60 секунд!</div></div>
+<div class="stats"><div class="stat"><small>Очки</small><b id="score">0</b></div><div class="stat"><small>Время</small><b id="time">60</b></div><div class="stat"><small>Рекорд</small><b id="best">0</b></div></div></header>
+<main><section class="field" id="field"><div class="toast" id="toast">+1</div></section>
+<aside class="side">
+<div class="panel"><h2>Как играть</h2><p>Нажимай на хомяков, когда они выглядывают из норок.</p><p>Обычный хомяк: <b>+1</b></p><p>Золотой редкий: <b>+3</b></p><p>Промахи не отнимают очки. Успей набрать как можно больше!</p></div>
+<div class="panel"><h2>Наши хомяки</h2><div class="legend">
+<div class="chip"><i class="dot" style="background:#eebd70"></i>Золотой</div><div class="chip"><i class="dot" style="background:#fff8e9"></i>Белый</div><div class="chip"><i class="dot" style="background:#aaa9a5"></i>Серый</div><div class="chip"><i class="dot" style="background:#c78d69"></i>Пятнистый</div><div class="chip"><i class="dot" style="background:#ead6a9"></i>Кремовый</div><div class="chip"><i class="dot" style="background:#f1c34d"></i>Редкий +3</div>
+</div></div>
+<button class="btn" id="start">Начать игру</button><button class="btn secondary" id="restart">Заново</button>
+</aside></main><footer>Whack-a-Hamster · мини-аркада · прототип для проверки игровой механики</footer>
+</div>
+<script>
+const colors=[
+ {fur:'#eebd70',patch:'#f8dca0',rare:false},{fur:'#fff8e9',patch:'#f3e8d0',rare:false},
+ {fur:'#aaa9a5',patch:'#e5e2dc',rare:false},{fur:'#c78d69',patch:'#f6e5c9',rare:false},
+ {fur:'#ead6a9',patch:'#fff1d5',rare:false},{fur:'#f1c34d',patch:'#fff0a8',rare:true}
+];
+const field=document.getElementById('field'),scoreEl=document.getElementById('score'),timeEl=document.getElementById('time'),bestEl=document.getElementById('best'),toast=document.getElementById('toast');
+let score=0,time=60,running=false,timer=null,spawnTimer=null,active=new Set(),best=Number(localStorage.hamsterBest||0);
+bestEl.textContent=best;
+function hamsterSVG(c){return `<svg viewBox="0 0 140 150" xmlns="http://www.w3.org/2000/svg"><g stroke="#51251f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path fill="${c.fur}" d="M22 61Q15 38 31 18Q49 0 66 23Q70 28 74 23Q94 0 112 18Q129 38 118 63Q137 86 128 117Q119 146 70 145Q21 146 12 117Q3 86 22 61Z"/><path fill="${c.patch}" stroke="none" d="M70 31Q59 54 43 57Q22 63 17 91Q12 130 70 137Q128 130 123 91Q118 63 97 57Q81 54 70 31Z"/><path fill="${c.fur}" d="M27 29Q39 9 54 34Q48 48 32 48Z"/><path fill="${c.fur}" d="M86 34Q101 9 114 29L109 48Q92 48 86 34Z"/><ellipse fill="#f3b2a1" stroke="none" cx="38" cy="87" rx="13" ry="9"/><ellipse fill="#f3b2a1" stroke="none" cx="102" cy="87" rx="13" ry="9"/><circle fill="#51251f" stroke="none" cx="51" cy="69" r="5"/><circle fill="#51251f" stroke="none" cx="89" cy="69" r="5"/><path fill="none" d="M64 82Q70 90 76 82M70 82Q67 91 61 88M70 82Q73 91 79 88"/><path fill="none" d="M44 111q9 12 17 5M96 111q-9 12-17 5"/></g>${c.rare?'<text x="70" y="12" text-anchor="middle" font-size="17">✦</text>':''}</svg>`}
+const holes=[];
+for(let i=0;i<6;i++){const h=document.createElement('div');h.className='hole';h.innerHTML='<div class="hamster"></div><div class="pit"></div>';h.addEventListener('pointerdown',()=>hit(h));field.appendChild(h);holes.push(h)}
+function hit(h){if(!running||!h.classList.contains('up')||h.classList.contains('hit'))return;h.classList.add('hit');const c=h.dataset.rare==='1'?3:1;score+=c;scoreEl.textContent=score;toast.textContent='+'+c+' 🐹';toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),450);setTimeout(()=>hide(h),170)}
+function hide(h){h.classList.remove('up','hit');active.delete(h)}
+function spawn(){if(!running)return;const free=holes.filter(h=>!h.classList.contains('up'));if(!free.length)return;const h=free[Math.floor(Math.random()*free.length)];const c=colors[Math.random()<.09?5:Math.floor(Math.random()*5)];h.querySelector('.hamster').innerHTML=hamsterSVG(c);h.dataset.rare=c.rare?'1':'0';h.classList.add('up');active.add(h);setTimeout(()=>{if(h.classList.contains('up'))hide(h)},c.rare?950:1150)}
+function end(){running=false;clearInterval(timer);clearInterval(spawnTimer);holes.forEach(h=>hide(h));if(score>best){best=score;localStorage.hamsterBest=best;bestEl.textContent=best}showModal('Время вышло!','Ты набрал(а) '+score+' очков. Попробуем ещё раз?','Играть снова')}
+function showModal(title,msg,button){const o=document.createElement('div');o.className='overlay';o.innerHTML=`<div class="modal"><h2>${title}</h2><p>${msg}</p><button class="btn">${button}</button></div>`;o.querySelector('button').onclick=()=>{o.remove();startGame()};document.querySelector('.app').appendChild(o)}
+function startGame(){document.querySelectorAll('.overlay').forEach(x=>x.remove());clearInterval(timer);clearInterval(spawnTimer);holes.forEach(h=>hide(h));score=0;time=60;running=true;scoreEl.textContent=score;timeEl.textContent=time;spawn();spawnTimer=setInterval(spawn,650);timer=setInterval(()=>{time--;timeEl.textContent=time;if(time<=0)end()},1000)}
+document.getElementById('start').onclick=()=>{if(!running)startGame()};document.getElementById('restart').onclick=startGame;
+showModal('Привет!','Добро пожаловать в Whack-a-Hamster! Нажимай на появляющихся хомяков и набирай очки за 60 секунд.','Начать');
+</script>
+</body></html>
